@@ -322,10 +322,11 @@ Danh mục tăng lên **36 quyền**; `permissions:manage` trở thành quyền 
 - Chứng cứ test hồi quy đỏ khi bỏ fix (đo thật rồi khôi phục): (a) bỏ dòng kiểm tra `grantorChain` → 3 ca đỏ đúng `expected: 403` ở `GRANTOR_PROTECTED`; (b) giới hạn danh sách quyền như cũ (chỉ owner tải bộ quyền) → ca người đọc thấy bộ quyền đỏ (`expected: ['content:read','cards:update','users:read']`); (c) đưa `permissions:manage` vào bộ mặc định (backend và frontend) → ca danh mục đỏ ở cả hai phía; (d) truyền `[readOnly]="false"` vào trình phân quyền → ca chỉ-đọc đỏ vì nút lưu xuất hiện.
 - Ghi chú vận hành: sau deploy, owner cần **cấp thủ công** `permissions:manage` cho người được ủy nhiệm; tài khoản đang có bộ mặc định sẽ không tự nhận quyền này.
 
-## 16. Gỡ tính năng trợ lý AI — 2026-12-30 (local, chưa deploy)
+## 16. Gỡ tính năng trợ lý AI — 2026-12-30 (đã deploy production `7a5f881`)
 
 - Danh mục quyền còn **22 quyền** (bỏ 14 khóa `assistant:*`); bộ mặc định đồng quản trị = mọi quyền trừ `permissions:manage`; luật phụ thuộc còn `content:read` (ghi nội dung) và `users:read` (`permissions:manage`).
 - Frontend gỡ `/tro-ly`, dock nổi, `/admin/assistant`, menu/nav và event `auth:signed-out`; backend gỡ 8 module `assistant*.ts`, 4 file test và wiring; gateway gỡ `AI_LIMITER` + nhánh riêng `/api/v1/assistant/chat`.
 - DB: 5 bảng `assistant_*` bị xóa khỏi `schema.sql`; `retireAssistant()` chạy lúc boot để drop bảng trên DB cũ và lọc `assistant:*` khỏi `admin_permission_sets` (tăng `version`); `retire-assistant.test.ts` phủ drop/lọc/idempotent; smoke trên bản sao `local.sqlite` xác nhận 5 bảng → 0.
 - Kiểm thử: backend `tsc --noEmit` sạch + **106 test / 105 pass / 1 skip (Turso) / 0 fail**; frontend `tsc` app + spec sạch + **58 file / 416 test pass**; gateway `tsc --noEmit` + **37/37**; production build exit 0, 6 route prerender, initial 512,38 kB (cảnh báo 500 kB có sẵn).
-- Chưa commit/push/deploy; chưa xóa biến môi trường AI trên Render/Cloudflare.
+- Phát hành: commit `7a5f881` rebase lên `af186d6`; CI `52768017045` xanh 4/4, CD `52768229246` xanh 2/2; production `/api/v1/info` trả đúng commit, `GET /api/v1/assistant/chat` → 404, `GET /api/v1/admin/assistant/settings` → 401 (không còn route), bundle Pages không còn chuỗi trợ lý, `/tro-ly` và `/admin/assistant` rơi vào trang 404. `retireAssistant()` chạy lúc boot (info 200) nên bảng/quyền cũ đã được dọn trên Turso; chưa truy vấn trực tiếp Turso để đối chiếu.
+- Còn lại (chủ dự án): xóa biến môi trường AI trên Render/Cloudflare và thu hồi API key provider.
