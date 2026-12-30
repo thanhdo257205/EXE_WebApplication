@@ -3,6 +3,8 @@ Website triển khai: https://exe-webapp.pages.dev .
 
 Website board game **Chưa Giàu Đã Lớn — Nhà Này Hơi Báo!**
 
+Tra cứu nội dung công khai có widget trợ lý nhúng từ AI_Factory (`frontend/src/index.html`), không lưu API key hay model trong repo; cấu hình, origin cho phép và tri thức: [AI_FACTORY_WIDGET.md](docs/AI_FACTORY_WIDGET.md).
+
 Quản trị tài khoản: `/admin/users` hỗ trợ tìm kiếm, cấp/thu hồi đồng quản trị và mời bằng email trước khi người đó đăng ký. Chỉ admin chính được phân quyền; đồng quản trị có quyền vận hành nhưng không được cấp quyền tiếp. Quyền owner gắn với tài khoản admin hiện có bằng ID DB, không suy từ email. Chi tiết và trạng thái kiểm tra: [RBAC](docs/RBAC.md), [tiến trình](PROGRESS.md).
 
 Chuông quản trị nhận thông báo phản hồi mới và tài khoản mới đăng ký (mật khẩu hoặc lần đầu Google), trạng thái đã đọc riêng cho từng admin; bấm thông báo đăng ký mở trang tài khoản. Không gửi email/push bên ngoài. Chi tiết: [thông báo quản trị](docs/ADMIN_NOTIFICATIONS.md).
