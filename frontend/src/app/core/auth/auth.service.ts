@@ -147,7 +147,6 @@ export class AuthService {
       ),
       tap(() => {
         this.currentUser.set(null);
-        this.notifySignedOut();
       })
     );
   }
@@ -169,17 +168,11 @@ export class AuthService {
       })
     ), tap(() => {
       this.currentUser.set(null);
-      this.notifySignedOut();
     }));
   }
 
   getCsrf() {
     return this.csrf();
-  }
-
-  /** Lets UI that keeps per-session state (like the assistant dock) drop it on an explicit sign-out. */
-  private notifySignedOut(): void {
-    if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:signed-out'));
   }
 
   private csrf() {

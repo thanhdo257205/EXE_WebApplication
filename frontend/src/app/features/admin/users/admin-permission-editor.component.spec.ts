@@ -69,22 +69,10 @@ describe('AdminPermissionEditorComponent', () => {
   it('announces the read rights the server adds so the stored set is never a surprise', () => {
     const { fixture, el } = render({ ...coAdmin, permissions: DEFAULT_DELEGATED_PERMISSIONS });
     toggle(el, 'content:read', false);
-    toggle(el, 'assistant:read', false);
     fixture.detectChanges();
     const implied = el.querySelector('.implied')!.textContent!;
     expect(implied).toContain(permissionLabel('content:read'));
-    expect(implied).toContain(permissionLabel('assistant:read'));
     expect(implied).not.toContain(permissionLabel('cards:update'));
-  });
-
-  it('shows supervisor implications when the all-keys right is picked', () => {
-    const { fixture, el } = render({ ...coAdmin, permissions: ['assistant:keys:read'] });
-    toggle(el, 'assistant:keys:manage', true);
-    fixture.detectChanges();
-    const implied = el.querySelector('.implied')!.textContent!;
-    for (const key of ['assistant:keys:reveal', 'assistant:keys:test', 'assistant:keys:revoke', 'assistant:read']) {
-      expect(implied).toContain(permissionLabel(key));
-    }
   });
 
   it('restores the default set and clears it, then reports the change back to the page', () => {

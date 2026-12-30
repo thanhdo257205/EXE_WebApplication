@@ -5,7 +5,7 @@
 | Vai trò hiệu lực | Vận hành các API quản trị hiện có | Xem/tìm tài khoản | Cấp/thu hồi đồng quản trị | Mời theo email trước khi đăng ký |
 | --- | --- | --- | --- | --- |
 | Admin chính (`OWNER`) | Có | Có | Có | Có |
-| Đồng quản trị (`DELEGATED`) | Theo bộ quyền chi tiết được cấp (mặc định = mọi quyền trừ `assistant:keys:manage`) | Có | Không | Không |
+| Đồng quản trị (`DELEGATED`) | Theo bộ quyền chi tiết được cấp (mặc định = mọi quyền trừ `permissions:manage`) | Có | Không | Không |
 | Thành viên (`CUSTOMER`) | Không | Không | Không | Không |
 
 Hai cấp quản trị giữ `app_users.role=ADMIN` để tương thích các guard và API hiện có. Cấp hiệu lực được máy chủ tính từ trạng thái DB, trả thêm `adminLevel` và `permissions` trong login/register/`GET /api/v1/auth/me`. `users:manage-roles` chỉ có ở admin chính; không tin role/permission do client hoặc JWT tự khai. `EDITOR` lịch sử không tự có quyền admin.

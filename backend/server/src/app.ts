@@ -12,12 +12,6 @@ import { addressRoutes } from './addresses.ts';
 import { mediaRoutes, MAX_IMAGE_BYTES, type MediaStore } from './media.ts';
 import { Payments, paymentRoutes, type Provider } from './payments.ts';
 import { rbacRoutes } from './rbac.ts';
-import { assistantRoutes } from './assistant.ts';
-import { assistantAdminRoutes } from './assistant-settings.ts';
-import { assistantPromptAdminRoutes } from './assistant-prompt.ts';
-import { assistantCredentialRoutes } from './assistant-credentials.ts';
-import { createUsageRecorder } from './assistant-usage.ts';
-import type { AssistantOptions } from './assistant-providers.ts';
 import { watchRoomRoutes, createWatchRoomHub, type WatchRoomWebSocketHub } from './watch-rooms.ts';
 
 export function createApp(
@@ -26,13 +20,11 @@ export function createApp(
   provider: Provider | null = null,
   sendMail?: (email: string, url: string) => Promise<void>,
   media: MediaStore | null = null,
-  assistant: AssistantOptions | null = null,
   watchHub?: WatchRoomWebSocketHub,
   env: Record<string, string | undefined> = process.env
 ) {
   const app = new Hono<ApiEnv>();
   const cache = createCache();
-  const usage = createUsageRecorder(db);
   const hub = watchHub || createWatchRoomHub(db, config);
 
   // index.ts only accepts http for the two loopback hosts, so any other public origin is a real
@@ -74,7 +66,6 @@ export function createApp(
   app.get('/actuator/health', async c => { await scalar(db, 'SELECT 1'); return c.json({ status: 'UP' }); });
   app.get('/api/v1/info', c => c.json({ application: 'EXE_WebApplication', version: '0.1.0', stage: config.production ? 'production' : 'local', commit: process.env.RENDER_GIT_COMMIT || process.env.RELEASE_SHA || 'local', storage: 'turso' }));
   // Public reads never use the actor, so skip the per-request user lookup (one Turso round trip) for them.
-  // The assistant is not public: it spends a shared AI quota, so it authenticates every request.
   const publicRead = (method: string, path: string) => method === 'GET' && (path.startsWith('/api/v1/content/')
     || path.startsWith('/api/v1/watch-rooms/')
     || ['/api/v1/shop/products', '/api/v1/payments/config', '/api/v1/auth/config', '/api/v1/auth/csrf'].includes(path));
@@ -99,12 +90,8 @@ export function createApp(
   mediaRoutes(app, db, media);
   feedbackRoutes(app, db, config);
   addressRoutes(app, db);
-  assistantRoutes(app, db, cache, assistant, usage);
-  assistantAdminRoutes(app, db, cache, assistant);
-  assistantPromptAdminRoutes(app, db);
-  assistantCredentialRoutes(app, db, assistant);
   watchRoomRoutes(app, db, hub, env);
   const payments = new Payments(db, provider, config.publicOrigin); paymentRoutes(app, db, payments, cache);
   app.notFound(c => c.json({ type: 'about:blank', title: 'Not Found', status: 404 }, 404));
-  return { app, payments, cache, usage, hub };
+  return { app, payments, cache, hub };
 }

@@ -1,6 +1,6 @@
 # Hiệu năng frontend — cập nhật 2026-10-29
 
-## Trợ lý nổi toàn trang: giữ dock ngoài initial bundle bằng `@defer (on idle)` — 2026-10-29 (local)
+## Trợ lý nổi toàn trang: giữ dock ngoài initial bundle bằng `@defer (on idle)` — 2026-10-29 (local) *(lịch sử — dock đã gỡ cùng tính năng trợ lý AI ngày 2026-12-30)*
 
 `app-assistant-dock` là component thật (không phải icon) nên khi mount trực tiếp trong shell, nó đẩy initial bundle vượt ngưỡng warning 500 kB: build production báo **532,05 kB** trong khi baseline trước đó sạch. Cách xử lý là giữ đúng thiết kế "có mặt trên mọi trang" nhưng nạp sau lần paint đầu:
 

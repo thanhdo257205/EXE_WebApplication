@@ -47,42 +47,6 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     ],
   },
   {
-    id: 'assistant',
-    label: 'Trợ lý AI & nhà cung cấp',
-    note: 'Mọi quyền trợ lý tự kèm "Xem cấu hình trợ lý".',
-    items: [
-      { key: 'assistant:read', label: 'Xem cấu hình trợ lý', hint: 'Tự thêm khi cấp quyền trợ lý khác' },
-      { key: 'assistant:usage:read', label: 'Xem số liệu sử dụng' },
-      { key: 'assistant:models:update', label: 'Sửa model của nhà cung cấp' },
-      { key: 'assistant:models:reorder', label: 'Sắp xếp thứ tự nhà cung cấp' },
-      { key: 'assistant:slots:update', label: 'Bật/tắt slot key' },
-      { key: 'assistant:budgets:update', label: 'Đặt hạn mức token mỗi ngày' },
-      { key: 'assistant:prompt:request', label: 'Gửi yêu cầu sửa system prompt' },
-      {
-        key: 'assistant:prompt:update',
-        label: 'Lưu system prompt trực tiếp',
-        hint: 'Sửa ngay bản đang dùng và duyệt/yêu cầu của người khác. Không nằm trong bộ mặc định.',
-      },
-    ],
-  },
-  {
-    id: 'keys',
-    label: 'API key trợ lý AI',
-    note: 'Chỉ áp dụng cho key do chính tài khoản đó thêm, trừ khi có quyền quản lý mọi key.',
-    items: [
-      { key: 'assistant:keys:read', label: 'Xem danh sách key', hint: 'Tự thêm khi cấp quyền key khác' },
-      { key: 'assistant:keys:create', label: 'Thêm API key (trạng thái chờ duyệt)' },
-      { key: 'assistant:keys:reveal', label: 'Xem nội dung key của mình' },
-      { key: 'assistant:keys:test', label: 'Kiểm tra key của mình' },
-      { key: 'assistant:keys:revoke', label: 'Thu hồi key của mình' },
-      {
-        key: 'assistant:keys:manage',
-        label: 'Quản lý mọi API key',
-        hint: 'Thấy & duyệt key của người khác, key tự thêm kích hoạt ngay. Không nằm trong bộ mặc định.',
-      },
-    ],
-  },
-  {
     id: 'users',
     label: 'Tài khoản cư dân',
     note: 'Xem ai đang giữ quyền gì thì mọi đồng quản trị được xem danh sách làm được; sửa phân quyền là một quyền riêng.',
@@ -105,12 +69,11 @@ export const OWNER_ONLY_PERMISSIONS: PermissionItem[] = [
 export const ALL_PERMISSION_KEYS: string[] = PERMISSION_GROUPS.flatMap(group => group.items.map(item => item.key));
 
 /**
- * Mirrors DEFAULT_DELEGATED_PERMISSIONS in the backend: everything except the rights that change
- * shared state or shared authority without a review step — the all-keys supervisor, the direct
- * prompt write, and the right to hand out permissions.
+ * Mirrors DEFAULT_DELEGATED_PERMISSIONS in the backend: everything except the right to hand out
+ * permissions, which skips a review step and therefore must be an explicit grant.
  */
 export const DEFAULT_DELEGATED_PERMISSIONS: string[] = ALL_PERMISSION_KEYS.filter(
-  key => key !== 'assistant:keys:manage' && key !== 'assistant:prompt:update' && key !== 'permissions:manage',
+  key => key !== 'permissions:manage',
 );
 
 const LABELS = new Map<string, string>(
@@ -126,14 +89,7 @@ export function impliedPermissions(keys: readonly string[]): Set<string> {
     if (!ALL_PERMISSION_KEYS.includes(key)) continue;
     granted.add(key);
     if (/^(releases|cards|card-sets|characters|wiki|media):/.test(key)) granted.add('content:read');
-    if (key.startsWith('assistant:')) granted.add('assistant:read');
-    if (/^assistant:keys:(create|reveal|test|revoke|manage)$/.test(key)) granted.add('assistant:keys:read');
     if (key === 'permissions:manage') granted.add('users:read');
-    if (key === 'assistant:keys:manage') {
-      granted.add('assistant:keys:reveal');
-      granted.add('assistant:keys:test');
-      granted.add('assistant:keys:revoke');
-    }
   }
   return granted;
 }

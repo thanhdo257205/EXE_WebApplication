@@ -5,11 +5,7 @@ import { SignJWT } from 'jose';
 import { database, initializeLocal, execute, one, scalar, uuid } from '../src/db.ts';
 import { createApp } from '../src/app.ts';
 import { initializeRbac } from '../src/rbac.ts';
-import { initializeAssistantSettings } from '../src/assistant-settings.ts';
-import { initializeAssistantCredentials } from '../src/assistant-credentials.ts';
-import { initializeAssistantUsage } from '../src/assistant-usage.ts';
 import { initializeContentAuthorship } from '../src/content.ts';
-import { assistantFromEnv, DEFAULT_MODELS, type FetchLike } from '../src/assistant-providers.ts';
 import { DEFAULT_DELEGATED_PERMISSIONS, GRANTABLE_PERMISSIONS, OWNER_ONLY_PERMISSIONS, decodePermissions, effectivePermissions, normalizePermissions } from '../src/rbac-policy.ts';
 import type { Config } from '../src/auth.ts';
 import type { MediaStore } from '../src/media.ts';
@@ -19,9 +15,6 @@ const webp = Uint8Array.from([...Buffer.from('RIFF'), 1, 2, 3, 4, ...Buffer.from
 /** The catalog is the contract the UI mirrors: keys stay stable, module reads are implied. */
 test('permission catalog normalizes dependencies, keeps canonical order and ignores unknown keys', () => {
   assert.deepEqual(normalizePermissions(['cards:update', 'cards:update', 'bogus:x']), ['content:read', 'cards:update']);
-  assert.deepEqual(normalizePermissions(['assistant:keys:manage']), ['assistant:read', 'assistant:keys:read', 'assistant:keys:reveal', 'assistant:keys:test', 'assistant:keys:revoke', 'assistant:keys:manage']);
-  assert.deepEqual(normalizePermissions(['assistant:keys:read']), ['assistant:read', 'assistant:keys:read']);
-  assert.deepEqual(normalizePermissions(['assistant:read', 'assistant:usage:read']), ['assistant:read', 'assistant:usage:read']);
   assert.deepEqual(normalizePermissions(['media:upload']), ['content:read', 'media:upload']);
   assert.deepEqual(normalizePermissions(['cards:create', 'cards:create'].concat(OWNER_ONLY_PERMISSIONS as unknown as string[])), ['content:read', 'cards:create']);
   assert.deepEqual(normalizePermissions(['permissions:manage']), ['users:read', 'permissions:manage']);
@@ -32,7 +25,6 @@ test('permission catalog normalizes dependencies, keeps canonical order and igno
   assert.deepEqual(effectivePermissions('ADMIN', true, []), [...GRANTABLE_PERMISSIONS, ...OWNER_ONLY_PERMISSIONS]);
   assert.deepEqual(effectivePermissions('ADMIN', false, null), [...DEFAULT_DELEGATED_PERMISSIONS]);
   assert.deepEqual(effectivePermissions('ADMIN', false, []), []);
-  assert.equal(DEFAULT_DELEGATED_PERMISSIONS.includes('assistant:keys:manage'), false);
   // Delegating the grant write has to be a deliberate act: accounts promoted before it existed must not gain it.
   assert.equal(DEFAULT_DELEGATED_PERMISSIONS.includes('permissions:manage'), false);
   assert.equal(GRANTABLE_PERMISSIONS.includes('permissions:manage'), true);
@@ -42,9 +34,6 @@ test('permission catalog normalizes dependencies, keeps canonical order and igno
 async function fixture() {
   const db = database('file::memory:'); await initializeLocal(db);
   await initializeRbac(db);
-  await initializeAssistantSettings(db);
-  await initializeAssistantCredentials(db);
-  await initializeAssistantUsage(db);
   const owner = uuid(), co = uuid(), customer = uuid();
   for (const [id, role] of [[owner, 'ADMIN'], [co, 'ADMIN'], [customer, 'CUSTOMER']] as const) {
     await execute(db, 'INSERT INTO app_users(id,email,display_name,role) VALUES (?,?,?,?)', [id, id + '@example.test', role, role]);
@@ -53,9 +42,7 @@ async function fixture() {
   const config: Config = { production: false, publicOrigin: 'http://localhost:4200', proxySecret: '', jwtSecret: randomBytes(32).toString('base64'), googleClientId: '', googleClientSecret: '', googleEnabled: false, resetEnabled: false, resendKey: '', mailFrom: '' };
   const uploaded: string[] = [];
   const store: MediaStore = { put: async key => { uploaded.push(key); } };
-  const fetchImpl: FetchLike = async () => Response.json({ choices: [{ message: { content: 'ok' } }] });
-  const assistant = assistantFromEnv({ GROQ_API_KEY: 'env-key', ASSISTANT_KEY_SECRET: Buffer.alloc(32, 7).toString('base64') }, fetchImpl);
-  const { app } = createApp(db, config, null, undefined, store, assistant);
+  const { app } = createApp(db, config, null, undefined, store);
   const tokens = new Map<string, string>();
   const sign = async (id: string, version = 0) => {
     tokens.set(id, await new SignJWT({ ver: version }).setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -120,15 +107,13 @@ test('owner stores a normalized set that replaces the default and gates each mod
   await denied('DELETE', `/api/v1/admin/content/releases/${f.release.id}/cards/${f.cardId}?expectedVersion=4`);
   await denied('POST', '/api/v1/admin/media/card-image', webp);
   await denied('GET', '/api/v1/admin/users');
-  await denied('GET', '/api/v1/admin/assistant/settings');
-  await denied('POST', '/api/v1/admin/assistant/keys', { provider: 'groq', label: 'Key', apiKey: 'some-key-1' });
   assert.equal(f.uploaded.length, 0);
 
   const audit = await one(f.db, "SELECT * FROM audit_events WHERE action='USER_PERMISSIONS_CHANGED'");
   assert.equal(audit.actor_id, f.owner); assert.equal(audit.entity_id, f.co);
   // The diff is against the effective set, so nothing here is really new for a default co-admin.
   assert.match(audit.details_redacted, /^added=;removed=/);
-  assert.match(audit.details_redacted, /removed=[^;]*assistant:read/);
+  assert.match(audit.details_redacted, /removed=[^;]*cards:create/);
   assert.match(audit.details_redacted, /version=1;source=admin-permissions/);
 });
 
@@ -158,10 +143,10 @@ test('permission writes need the manage right, are validated, versioned and neve
   assert.equal(unchanged.account.permissionsVersion, 2);
   assert.equal(await scalar(f.db, "SELECT COUNT(*) FROM audit_events WHERE action='USER_PERMISSIONS_CHANGED'"), 2);
 
-  // keys:manage is not part of the default set, so the audit diff records it as an addition.
-  assert.equal((await f.assign(f.owner, f.co, ['assistant:keys:manage'], 2)).status, 200);
+  // permissions:manage is not part of the default set, so the audit diff records it as an addition.
+  assert.equal((await f.assign(f.owner, f.co, ['permissions:manage'], 2)).status, 200);
   const widened = await one(f.db, "SELECT details_redacted FROM audit_events WHERE action='USER_PERMISSIONS_CHANGED' AND details_redacted LIKE '%version=3;%'");
-  assert.match(widened.details_redacted, /added=[^;]*assistant:keys:manage/);
+  assert.match(widened.details_redacted, /added=[^;]*permissions:manage/);
   assert.match(widened.details_redacted, /removed=[^;]*wiki:update/);
 
   // A disabled account keeps its stored set but cannot use it, and no write is accepted for it.
@@ -177,8 +162,7 @@ test('an empty set locks every admin write while the admin can still reach the c
   assert.deepEqual(stored.account.permissions, []);
   assert.equal((await f.request('GET', '/api/v1/admin/users', f.co)).status, 403);
   assert.equal((await f.request('POST', '/api/v1/admin/content/releases', f.co, { title: 'Khóa', versionLabel: 'lock-v1' })).status, 403);
-  assert.equal((await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).status, 403);
-  assert.equal((await f.request('GET', '/api/v1/admin/assistant/keys', f.co)).status, 403);
+  assert.equal((await f.request('GET', '/api/v1/admin/feedback', f.co)).status, 403);
   // The overview and the notification tray stay ADMIN-only so a locked co-admin is not locked out of sign-in.
   assert.equal((await f.request('GET', '/api/v1/admin/dashboard', f.co)).status, 200);
   assert.equal((await f.request('GET', '/api/v1/admin/notifications', f.co)).status, 200);
@@ -339,147 +323,6 @@ test('the grant provenance initializer adds granted_by to databases written befo
   assert.equal(await scalar(db, 'SELECT COUNT(*) FROM rbac_owner'), 1);
   await initializeRbac(db);
   assert.equal(await scalar(db, 'SELECT COUNT(*) FROM rbac_owner'), 1);
-});
-
-test('assistant settings require the permission of each changed field instead of a blanket admin switch', async t => {
-  const f = await fixture(); t.after(() => f.db.close());
-  const full = await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json();
-  assert.equal(full.canManage, true);
-  assert.equal(full.canReadUsage, true);
-  assert.deepEqual(full.settings.order, ['groq']);
-
-  await f.assign(f.owner, f.co, ['assistant:models:update'], 0);
-  const body = async (override: Record<string, unknown> = {}) => {
-    const { settings } = await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json();
-    return { order: settings.order, models: settings.models, disabledSlots: settings.disabledSlots, tokenBudgets: settings.tokenBudgets, expectedVersion: settings.version, ...override };
-  };
-  const limited = await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json();
-  assert.equal(limited.canEditModels, true);
-  assert.equal(limited.canReorder, false);
-  assert.equal(limited.canManageSlots, false);
-  assert.equal(limited.canEditBudgets, false);
-  assert.equal(limited.canReadUsage, false);
-  assert.equal((await f.request('GET', '/api/v1/admin/assistant/usage', f.co)).status, 403);
-
-  const saved = await f.request('PUT', '/api/v1/admin/assistant/settings', f.co, await body({ models: { ...limited.settings.models, groq: 'groq-fast' } }));
-  assert.equal(saved.status, 200);
-  assert.equal((await saved.json()).changed, true);
-
-  // An unrelated field is refused before anything is written.
-  const refused = await f.request('PUT', '/api/v1/admin/assistant/settings', f.co, await body({ tokenBudgets: { groq: 1000 } }));
-  assert.equal(refused.status, 403);
-  assert.equal((await refused.json()).code, 'PERMISSION_REQUIRED');
-  assert.equal((await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json()).settings.tokenBudgets.groq, undefined);
-
-  // A replay that changes nothing needs no write permission and leaves the version alone.
-  const noop = await (await f.request('PUT', '/api/v1/admin/assistant/settings', f.co, await body())).json();
-  assert.equal(noop.changed, false);
-  assert.equal(noop.settings.version, 1);
-  assert.equal(await scalar(f.db, "SELECT COUNT(*) FROM audit_events WHERE action='ASSISTANT_SETTINGS_UPDATED'"), 1);
-});
-
-test('slots:update toggles the editor\'s own key but never another admin\'s', async t => {
-  const f = await fixture(); t.after(() => f.db.close());
-  const ownerKey = (await (await f.request('POST', '/api/v1/admin/assistant/keys', f.owner, { provider: 'groq', label: 'Key chủ', apiKey: 'owner-key-1234' })).json()).item;
-  assert.equal(ownerKey.status, 'ACTIVE');
-  await f.assign(f.owner, f.co, ['assistant:slots:update', 'assistant:keys:create'], 0);
-  const coKey = (await (await f.request('POST', '/api/v1/admin/assistant/keys', f.co, { provider: 'groq', label: 'Key phụ', apiKey: 'co-key-5678' })).json()).item;
-  assert.equal(coKey.status, 'PENDING', 'only keys:manage activates through the API');
-  // The fixture promotes the co-admin's own key so its slot is offerable in the settings form.
-  await execute(f.db, "UPDATE assistant_credentials SET status='ACTIVE' WHERE id=?", [coKey.id]);
-  const ownerSlot = `db:${ownerKey.id}`, coSlot = `db:${coKey.id}`;
-  const body = async (disabledSlots: string[]) => {
-    const { settings } = await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json();
-    return { order: settings.order, models: settings.models, disabledSlots, tokenBudgets: settings.tokenBudgets, expectedVersion: settings.version };
-  };
-  const saved = async (disabledSlots: string[]) => {
-    const response = await f.request('PUT', '/api/v1/admin/assistant/settings', f.co, await body(disabledSlots));
-    return { status: response.status, view: await response.json() };
-  };
-  const audits = () => scalar(f.db, "SELECT COUNT(*) FROM audit_events WHERE action='ASSISTANT_SETTINGS_UPDATED'");
-
-  const own = await saved([coSlot]);
-  assert.equal(own.status, 200); assert.equal(own.view.changed, true);
-  assert.deepEqual(own.view.settings.disabledSlots, [coSlot]);
-  assert.equal((await saved([])).view.settings.disabledSlots.length, 0);
-
-  const written = await audits();
-  const foreign = await saved([ownerSlot]);
-  assert.equal(foreign.status, 403);
-  assert.equal(foreign.view.code, 'PERMISSION_REQUIRED');
-  assert.deepEqual((await (await f.request('GET', '/api/v1/admin/assistant/settings', f.co)).json()).settings.disabledSlots, []);
-  assert.equal(await audits(), written, 'a refused foreign flip writes nothing');
-
-  // The owner may park its own key; the foreign entry then has to survive verbatim in the next save.
-  assert.equal((await f.request('PUT', '/api/v1/admin/assistant/settings', f.owner, await body([ownerSlot]))).status, 200);
-  const alongside = await saved([ownerSlot, coSlot]);
-  assert.equal(alongside.status, 200); assert.deepEqual(alongside.view.settings.disabledSlots, [ownerSlot, coSlot]);
-  assert.equal((await saved([coSlot])).status, 403, 'removing someone else\'s slot is the same violation');
-
-  // keys:manage is the capability that reaches every key, so it unlocks the foreign toggle.
-  await f.assign(f.owner, f.co, ['assistant:slots:update', 'assistant:keys:create', 'assistant:keys:manage'], 1);
-  const managed = await saved([coSlot]);
-  assert.equal(managed.status, 200); assert.deepEqual(managed.view.settings.disabledSlots, [coSlot]);
-});
-
-test('an unsafe model id is refused at every admin input and ignored in stored rows', async t => {
-  const f = await fixture(); t.after(() => f.db.close());
-  const current = async () => (await (await f.request('GET', '/api/v1/admin/assistant/settings', f.owner)).json()).settings;
-  const body = async (models: Record<string, string>) => {
-    const settings = await current();
-    return { order: settings.order, models, disabledSlots: settings.disabledSlots, tokenBudgets: settings.tokenBudgets, expectedVersion: settings.version };
-  };
-  for (const model of ['..', 'groq/../x', '@cf/meta/../../secrets', 'a'.repeat(200), 'x y', '']) {
-    const response = await f.request('PUT', '/api/v1/admin/assistant/settings', f.owner, await body({ groq: model }));
-    assert.equal(response.status, 400, JSON.stringify(model));
-    assert.equal((await response.json()).code, 'INVALID_REQUEST');
-  }
-  const key = (await (await f.request('POST', '/api/v1/admin/assistant/keys', f.owner, { provider: 'groq', label: 'Key thử', apiKey: 'owner-key-1234' })).json()).item;
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${key.id}/test`, f.owner, { model: '../x' })).status, 400);
-
-  // A row written outside the API (import, older build) is re-validated on load, never passed to a provider URL.
-  assert.equal((await f.request('PUT', '/api/v1/admin/assistant/settings', f.owner, await body({ groq: 'groq-fast' }))).status, 200);
-  await execute(f.db, "UPDATE assistant_settings SET model_overrides='{\"groq\":\"../vault\"}' WHERE slot=1", []);
-  assert.equal((await current()).models.groq, DEFAULT_MODELS.groq);
-});
-
-test('key permissions scope each action to the creator unless keys:manage is granted', async t => {
-  const f = await fixture(); t.after(() => f.db.close());
-  const ownerKey = (await (await f.request('POST', '/api/v1/admin/assistant/keys', f.owner, { provider: 'groq', label: 'Key chủ', apiKey: 'owner-key-1234' })).json()).item;
-  await f.assign(f.owner, f.co, ['assistant:keys:create', 'assistant:keys:reveal', 'assistant:keys:test', 'assistant:keys:revoke'], 0);
-
-  const created = await (await f.request('POST', '/api/v1/admin/assistant/keys', f.co, { provider: 'groq', label: 'Key phụ', apiKey: 'co-key-5678' })).json();
-  assert.equal(created.item.status, 'PENDING', 'only keys:manage activates a key on creation');
-  assert.equal(created.item.canReveal, true);
-  assert.equal(created.item.canRevoke, true);
-  assert.equal(created.item.canManageStatus, false);
-
-  const list = await (await f.request('GET', '/api/v1/admin/assistant/keys', f.co)).json();
-  assert.equal(list.canManage, false);
-  assert.equal(list.canCreate, true);
-  assert.deepEqual(list.items.map((item: any) => item.id), [created.item.id]);
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${ownerKey.id}/reveal`, f.co)).status, 404);
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${ownerKey.id}/test`, f.co)).status, 404);
-  assert.equal((await f.request('DELETE', `/api/v1/admin/assistant/keys/${ownerKey.id}`, f.co)).status, 404);
-  assert.equal((await f.request('PATCH', `/api/v1/admin/assistant/keys/${created.item.id}`, f.co, { status: 'ACTIVE' })).status, 403);
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${created.item.id}/reveal`, f.co)).status, 200);
-
-  // Dropping the action grants locks the plaintext and the delete, even for the creator's own key.
-  await f.assign(f.owner, f.co, ['assistant:keys:read'], 1);
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${created.item.id}/reveal`, f.co)).status, 403);
-  assert.equal((await f.request('DELETE', `/api/v1/admin/assistant/keys/${created.item.id}`, f.co)).status, 403);
-  assert.equal((await f.request('POST', '/api/v1/admin/assistant/keys', f.co, { provider: 'groq', label: 'Khác', apiKey: 'third-key-1' })).status, 403);
-  const scoped = await (await f.request('GET', '/api/v1/admin/assistant/keys', f.co)).json();
-  assert.deepEqual(scoped.items.map((item: any) => [item.canReveal, item.canTest, item.canRevoke]), [[false, false, false]]);
-
-  // keys:manage widens the list, the status switch and the reach into other people's keys.
-  await f.assign(f.owner, f.co, ['assistant:keys:manage'], 2);
-  const managed = await (await f.request('GET', '/api/v1/admin/assistant/keys', f.co)).json();
-  assert.equal(managed.canManage, true);
-  assert.equal(managed.items.length, 2);
-  assert.equal((await f.request('PATCH', `/api/v1/admin/assistant/keys/${created.item.id}`, f.co, { status: 'ACTIVE' })).status, 200);
-  assert.equal((await f.request('POST', `/api/v1/admin/assistant/keys/${ownerKey.id}/reveal`, f.co)).status, 200);
-  assert.match((await one(f.db, "SELECT details_redacted FROM audit_events WHERE action='ASSISTANT_KEY_REVEALED' AND entity_id=?", [ownerKey.id])).details_redacted, /scope=managed/);
 });
 
 test('a delegated admin edits and deletes only the rows it authored while content:read remains', async t => {

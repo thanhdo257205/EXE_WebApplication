@@ -9,7 +9,7 @@ describe('admin permission catalog', () => {
     const grouped = PERMISSION_GROUPS.flatMap(group => group.items.map(item => item.key));
     expect(grouped).toEqual(ALL_PERMISSION_KEYS);
     expect(new Set(ALL_PERMISSION_KEYS).size).toBe(ALL_PERMISSION_KEYS.length);
-    expect(ALL_PERMISSION_KEYS).toHaveLength(36);
+    expect(ALL_PERMISSION_KEYS).toHaveLength(22);
   });
 
   it('gives every permission a Vietnamese label of its own', () => {
@@ -24,30 +24,18 @@ describe('admin permission catalog', () => {
     expect(ALL_PERMISSION_KEYS).toContain('permissions:manage');
   });
 
-  it('defaults co-admins to everything except the three rights that skip a review step', () => {
+  it('defaults co-admins to everything except the right that skips a review step', () => {
     expect(DEFAULT_DELEGATED_PERMISSIONS).toEqual(
-      ALL_PERMISSION_KEYS.filter(key => key !== 'assistant:keys:manage'
-        && key !== 'assistant:prompt:update' && key !== 'permissions:manage'),
+      ALL_PERMISSION_KEYS.filter(key => key !== 'permissions:manage'),
     );
-    expect(DEFAULT_DELEGATED_PERMISSIONS).not.toContain('assistant:keys:manage');
-    expect(DEFAULT_DELEGATED_PERMISSIONS).toContain('assistant:prompt:request');
-    expect(DEFAULT_DELEGATED_PERMISSIONS).not.toContain('assistant:prompt:update');
     expect(DEFAULT_DELEGATED_PERMISSIONS).not.toContain('permissions:manage');
+    expect(DEFAULT_DELEGATED_PERMISSIONS).toContain('cards:update');
   });
 
   it('mirrors the server read dependencies', () => {
     expect(impliedPermissions(['cards:update'])).toEqual(new Set(['cards:update', 'content:read']));
     expect(impliedPermissions(['media:upload'])).toEqual(new Set(['media:upload', 'content:read']));
-    expect(impliedPermissions(['assistant:budgets:update'])).toEqual(new Set(['assistant:budgets:update', 'assistant:read']));
-    expect(impliedPermissions(['assistant:keys:create'])).toEqual(new Set(['assistant:keys:create', 'assistant:keys:read', 'assistant:read']));
     expect(impliedPermissions(['permissions:manage'])).toEqual(new Set(['permissions:manage', 'users:read']));
-  });
-
-  it('treats keys:manage as the supervisor of every key action', () => {
-    expect(impliedPermissions(['assistant:keys:manage'])).toEqual(new Set([
-      'assistant:keys:manage', 'assistant:keys:read', 'assistant:keys:reveal', 'assistant:keys:test',
-      'assistant:keys:revoke', 'assistant:read',
-    ]));
   });
 
   it('never invents permissions the owner did not pick', () => {
@@ -55,5 +43,7 @@ describe('admin permission catalog', () => {
     expect(impliedPermissions(['cards:update'])).not.toContain('media:upload');
     expect(impliedPermissions(['users:read'])).toEqual(new Set(['users:read']));
     expect(impliedPermissions(['users:manage-roles', 'legacy:whatever', ''])).toEqual(new Set());
+    // Grants stored before the AI assistant was removed are ignored, never resurrected.
+    expect(impliedPermissions(['assistant:read', 'assistant:keys:manage'])).toEqual(new Set());
   });
 });

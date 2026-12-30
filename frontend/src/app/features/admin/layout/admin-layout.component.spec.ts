@@ -63,7 +63,6 @@ describe('AdminLayoutComponent permissions', () => {
     expect(labels).toContain('Thẻ & Bộ thẻ (148 thẻ)');
     expect(labels).toContain('Wiki & Bài viết');
     expect(labels).not.toContain('Tài khoản cư dân');
-    expect(labels).not.toContain('Trợ lý AI & hạn mức');
     // Sections without a backend permission gate stay open for every admin.
     expect(labels).toContain('Tổng quan & Hàng chờ');
     expect(labels).toContain('Đơn hàng & Vận chuyển');
@@ -71,11 +70,10 @@ describe('AdminLayoutComponent permissions', () => {
   });
 
   it('shows the gated sections once the owner grants the reads', () => {
-    const { el } = render(['content:read', 'users:read', 'assistant:read', 'permissions:manage']);
+    const { el } = render(['content:read', 'users:read', 'permissions:manage']);
     const labels = navLabels(el);
     expect(labels).toContain('Tài khoản cư dân');
-    expect(labels).toContain('Trợ lý AI & hạn mức');
-    expect(labels).toHaveLength(10);
+    expect(labels).toHaveLength(9);
   });
 
   it('locks a permission-less co-admin out of every gated section', () => {

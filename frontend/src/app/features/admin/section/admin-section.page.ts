@@ -1145,7 +1145,7 @@ export class AdminSectionPage implements OnInit {
         this.activeRelease.set(published);
         this.releases.update(list => list.map(item => item.id === published.id ? published : item));
         this.publishSuccessMsg.set(
-          `Đã xuất bản ${published.versionLabel}. Nội dung công khai và trợ lý AI dùng ngay bản này; bản công khai trước đó (nếu có) đã được lưu trữ và vẫn đọc được theo mã.`
+          `Đã xuất bản ${published.versionLabel}. Nội dung công khai dùng ngay bản này; bản công khai trước đó (nếu có) đã được lưu trữ và vẫn đọc được theo mã.`
         );
         this.refreshReleaseList();
         this.loadReleaseContent(published.id, this.sectionKey());

@@ -26,20 +26,6 @@ export const GRANTABLE_PERMISSIONS = [
   'media:upload',
   'feedback:read',
   'feedback:moderate',
-  'assistant:read',
-  'assistant:usage:read',
-  'assistant:models:update',
-  'assistant:models:reorder',
-  'assistant:slots:update',
-  'assistant:budgets:update',
-  'assistant:prompt:request',
-  'assistant:prompt:update',
-  'assistant:keys:read',
-  'assistant:keys:create',
-  'assistant:keys:reveal',
-  'assistant:keys:test',
-  'assistant:keys:revoke',
-  'assistant:keys:manage',
   'users:read',
   // Delegable so the owner does not have to be the single person writing grant sets, but it never
   // ships in the default set: handing it out is itself the privilege that must be an explicit act.
@@ -54,11 +40,9 @@ export const OWNER_ONLY_PERMISSIONS = ['users:manage-roles'] as const;
 
 /** Default co-admin set keeps the behaviour that existed before fine-grained RBAC. */
 export const DEFAULT_DELEGATED_PERMISSIONS: readonly Permission[] =
-  // Saving the assistant system prompt straight to the database is an explicit grant; the role default is
-  // request-only, so a co-admin proposes a change and it lands only after someone with the update right approves it.
-  // permissions:manage is excluded for the same reason: accounts promoted before this change must not gain it silently.
-  GRANTABLE_PERMISSIONS.filter(permission =>
-    permission !== 'assistant:keys:manage' && permission !== 'assistant:prompt:update' && permission !== 'permissions:manage');
+  // permissions:manage is excluded: handing out the grant write is itself the privilege that must be an
+  // explicit act, and accounts promoted before this change must not gain it silently.
+  GRANTABLE_PERMISSIONS.filter(permission => permission !== 'permissions:manage');
 
 const grantable = new Set<string>(GRANTABLE_PERMISSIONS);
 export const isGrantablePermission = (value: string): value is Permission => grantable.has(value);
@@ -78,17 +62,8 @@ export function normalizePermissions(input: readonly string[]): Permission[] {
   for (const value of input) if (isGrantablePermission(value)) granted.add(value);
   for (const permission of [...granted]) {
     if (CONTENT_WRITE_PERMISSIONS.has(permission)) granted.add('content:read');
-    if (permission.startsWith('assistant:')) granted.add('assistant:read');
-    // A key action without keys:read would let the account act on a key it can never list.
-    if (/^assistant:keys:(create|reveal|test|revoke|manage)$/.test(permission)) granted.add('assistant:keys:read');
     // Managing grants without reading the account list is useless: the target is never visible.
     if (permission === 'permissions:manage') granted.add('users:read');
-    // keys:manage is the supervisor role: it can reach every other key action.
-    if (permission === 'assistant:keys:manage') {
-      granted.add('assistant:keys:reveal');
-      granted.add('assistant:keys:test');
-      granted.add('assistant:keys:revoke');
-    }
   }
   return GRANTABLE_PERMISSIONS.filter(permission => granted.has(permission));
 }

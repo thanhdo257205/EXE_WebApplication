@@ -227,7 +227,7 @@ test('Watch Room REST lifecycle: create, get, host control, and danmaku', async 
   };
 
   const hub = createWatchRoomHub(db);
-  const { app } = createApp(db, config, null, undefined, null, null, hub, {});
+  const { app } = createApp(db, config, null, undefined, null, hub, {});
 
   // Issue test admin cookie
   const authRes = await app.request('/api/v1/auth/csrf');

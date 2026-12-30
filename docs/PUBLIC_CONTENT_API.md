@@ -1,6 +1,6 @@
 # API nội dung công khai
 
-> Cập nhật 2026-10-29: production đã có bản công khai thật — `Bản phát hành mẫu` 1.0 (1 cư dân, 1 bộ thẻ, 1 thẻ, 1 wiki mẫu), publish ngày 2026-10-28T19:12Z; bản nháp thử trước đó được lưu trữ tự động. `/api/v1/content/release` và cả 4 endpoint `{kind}` trả 200, trợ lý AI dùng đúng release này để trả lời. Nội dung hiện là **mẫu nghiệm thu**, chủ dự án sẽ thay bằng nội dung thật rồi publish bản mới.
+> Cập nhật 2026-10-29: production đã có bản công khai thật — `Bản phát hành mẫu` 1.0 (1 cư dân, 1 bộ thẻ, 1 thẻ, 1 wiki mẫu), publish ngày 2026-10-28T19:12Z; bản nháp thử trước đó được lưu trữ tự động. `/api/v1/content/release` và cả 4 endpoint `{kind}` trả 200. Nội dung hiện là **mẫu nghiệm thu**, chủ dự án sẽ thay bằng nội dung thật rồi publish bản mới.
 >
 > Cập nhật 2026-10-28: backend chạy Hono/libSQL và API public đã deploy cùng web; các đoạn Spring Boot/Pages bên dưới chỉ còn giá trị lịch sử. Admin đã có `POST /api/v1/admin/content/releases/{release}/publish` (quyền `releases:publish`) để đưa một bản nháp lên kênh công khai; quy tắc đọc bên dưới không đổi. Xem [ADMIN_BACKEND.md](ADMIN_BACKEND.md).
 

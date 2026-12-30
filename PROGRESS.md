@@ -4,6 +4,17 @@
 
 ## Cập nhật gần nhất
 
+### Gỡ toàn bộ tính năng trợ lý AI — 2026-12-30 (local, chưa commit/deploy)
+
+- Yêu cầu của chủ dự án: bỏ hẳn tính năng AI; chốt phạm vi "bỏ toàn bộ", xóa bảng/dữ liệu trong DB và xóa hẳn route (404).
+- Frontend: xóa `features/assistant/` (`/tro-ly`), `features/admin/assistant/` (`/admin/assistant`), `shared/components/assistant-dock/`, `core/assistant/`, `core/admin/admin-assistant.service.ts`, `shared/assistant-suggestions*`; gỡ route khỏi `app.routes.ts`/`admin.routes.ts`, dock khỏi `app.html`/`app.ts`, link ở menu/footer/drawer (`app.ts`, `global-bar.component.ts`), mục "Trợ lý hỏi đáp" ở trang Cách chơi, mục nav "Trợ lý AI & hạn mức" ở admin, event `auth:signed-out` trong `auth.service.ts`, quyền `assistant:*` khỏi `permission-catalog.ts` (còn 22 quyền); sửa chữ ở `admin-section.page.*`/`admin-users.page.html` không còn nhắc trợ lý AI.
+- Backend TS: xóa 8 module `assistant*.ts` (chat, providers, credentials, crypto, knowledge, prompt, settings, usage) và 4 file test; bỏ tham số `assistant` + usage recorder khỏi `createApp`, wiring trong `app.ts`/`index.ts`; bỏ 14 quyền `assistant:*` trong `rbac-policy.ts` (bộ mặc định giờ chỉ trừ `permissions:manage`); bỏ biến môi trường AI trong `.env.example`; xóa 5 bảng `assistant_*` khỏi `schema.sql`.
+- DB production (Turso): thêm `retireAssistant()` (`backend/server/src/retire-assistant.ts`) chạy idempotent lúc boot sau `initializeRbac`: `DROP TABLE IF EXISTS` 6 tên bảng (kể cả `assistant_credentials_next`) và lọc khóa `assistant:*` khỏi JSON `admin_permission_sets` (chuẩn hóa lại, tăng `version` dòng đó). Test mới `retire-assistant.test.ts` (1 ca) chốt drop bảng, lọc quyền, không đụng bộ khác và idempotent. Smoke trên bản sao `backend/server/local.sqlite`: 5 bảng `assistant_*` → 0, 0 quyền chứa `assistant:`.
+- Gateway: gỡ hằng `ASSISTANT`, `AI_LIMITER` (Env + `wrangler.jsonc`), nhánh 405/415/429 riêng cho `/api/v1/assistant/chat` và test tương ứng.
+- Kiểm thử local: backend `npm run check` sạch, `npm test` **106 test / 105 pass / 1 skip (Turso remote) / 0 fail**; frontend `tsc` app + spec sạch, `ng test --watch=false` **58 file / 416 test pass** (lượt đầu 1 ca `card-import.spec.ts` timeout 5 s khi chạy song song, chạy riêng 19/19 pass, lượt sau full pass); proxy `npm run check` sạch + **37/37**; `ng build --configuration production` exit 0, prerender 6 route, initial **512,38 kB** (còn cảnh báo ngưỡng 500 kB có sẵn, giảm từ 526,34 kB; 2 cảnh báo CommonJS `qrcode`/`dijkstrajs` không đổi), `dist` không còn tham chiếu assistant.
+- Tài liệu: xóa `docs/ASSISTANT_DOCK.md`; cập nhật `docs/RBAC_PERMISSIONS.md` (bỏ mục 3.3/6.5, bảng quyền, mục 7.3/7.4/8/10/11; thêm ghi chú gỡ AI + mục 16), `docs/RBAC.md`, `docs/ADMIN_BACKEND.md`, `docs/PUBLIC_CONTENT_API.md`, `docs/PERFORMANCE.md` (đánh dấu mục dock là lịch sử), `PROGRESS.md`, `CHECKLIST.md`.
+- Chưa làm: chưa commit/push/deploy; cần xóa biến môi trường AI trên Render/Cloudflare và thu hồi API key provider (việc của chủ dự án); sau deploy xác minh route 404, bảng `assistant_*` đã bị drop trên Turso và quyền `assistant:*` biến mất khỏi tài khoản admin. Lưu ý: thao tác xóa `dist` cũ bị guard của môi trường chặn nên thư mục rỗng cũ được dời vào `frontend/.angular/stale-dist-20261230` (đã gitignore).
+
 ### Phòng chiếu: link chia sẻ hiện tên phim (Zalo/Facebook) — 2026-11-05 (local, chưa deploy)
 
 - Yêu cầu của chủ dự án (kèm ảnh bản xem trước trên Zalo và ảnh phòng "Nên chờ hay nên quên"): "khi tôi share link thì như này, có cách nào để zalo hiện tiêu đề khác không", "đây nhé, tên phim".

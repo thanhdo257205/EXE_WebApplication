@@ -39,8 +39,8 @@ describe('permissionGuard', () => {
   });
 
   it('accepts any-of requirements', () => {
-    auth.currentUser.set({ id: '1', email: 'a@test.test', displayName: 'A', role: 'ADMIN', permissions: ['assistant:read'] });
-    expect(run(['content:read', 'assistant:read'], '/admin/assistant')).toBe(true);
+    auth.currentUser.set({ id: '1', email: 'a@test.test', displayName: 'A', role: 'ADMIN', permissions: ['users:read'] });
+    expect(run(['content:read', 'users:read'], '/admin/users')).toBe(true);
     expect(navigated).toBeNull();
   });
 

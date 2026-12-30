@@ -1,6 +1,18 @@
 # EXE_WebApplication — Checklist triển khai
 
-Cập nhật: 2026-11-05 (Asia/Saigon).
+Cập nhật: 2026-12-30 (Asia/Saigon).
+
+## Gỡ tính năng trợ lý AI — 2026-12-30
+
+- [x] AI-REMOVE-01 — Gỡ frontend công khai: trang `/tro-ly`, dock nổi `app-assistant-dock`, `assistant.service.ts`, `assistant-suggestions.ts`, link ở menu/footer/drawer/trang Cách chơi, route trong `app.routes.ts`, event `auth:signed-out` trong `auth.service.ts`.
+- [x] AI-REMOVE-02 — Gỡ trang quản trị `/admin/assistant`, mục nav "Trợ lý AI & hạn mức", `admin-assistant.service.ts`, quyền `assistant:*` khỏi `permission-catalog.ts` (còn 22 quyền) và cập nhật các spec liên quan.
+- [x] AI-REMOVE-03 — Gỡ backend TS: xóa 8 module `assistant*.ts` + 4 file test; bỏ wiring trong `app.ts`/`index.ts`, quyền `assistant:*` trong `rbac-policy.ts`, biến môi trường AI trong `.env.example`.
+- [x] AI-REMOVE-04 — DB: xóa 5 bảng `assistant_*` khỏi `schema.sql`; thêm `retireAssistant()` chạy idempotent lúc boot để drop bảng trên DB cũ và lọc `assistant:*` khỏi `admin_permission_sets` (tăng version); test `retire-assistant.test.ts`; smoke trên bản sao `local.sqlite` 5 bảng → 0.
+- [x] AI-REMOVE-05 — Gateway: gỡ `ASSISTANT`, `AI_LIMITER` khỏi `src/index.ts` + `wrangler.jsonc`, nhánh 405/415/429 riêng và test tương ứng.
+- [x] AI-REMOVE-06 — Kiểm thử local: backend `tsc --noEmit` sạch + **106 test / 105 pass / 1 skip (Turso) / 0 fail**; frontend `tsc` app + spec sạch + **58 file / 416 test pass**; proxy `tsc --noEmit` sạch + **37/37**; build production exit 0, 6 route prerender, initial 512,38 kB (cảnh báo 500 kB có sẵn).
+- [x] AI-REMOVE-07 — Tài liệu: xóa `docs/ASSISTANT_DOCK.md`; cập nhật `docs/RBAC_PERMISSIONS.md`, `docs/RBAC.md`, `docs/ADMIN_BACKEND.md`, `docs/PUBLIC_CONTENT_API.md`, `docs/PERFORMANCE.md`, `PROGRESS.md`, `CHECKLIST.md`.
+- [ ] AI-REMOVE-08 — Deploy và xác minh production: `/api/v1/assistant/chat` + `/api/v1/admin/assistant/*` trả 404, `/tro-ly` + `/admin/assistant` không còn route, bảng `assistant_*` đã bị drop trên Turso, quyền `assistant:*` biến mất khỏi tài khoản admin.
+- [ ] AI-REMOVE-09 — Chủ dự án xóa biến môi trường AI không còn dùng trên Render/Cloudflare (`ASSISTANT_KEY_SECRET`, `AI_PROVIDER_ORDER`, `GEMINI_*`, `GROQ_*`, `OPENROUTER_*`, `MOTAPIS_*`, `CLOUDFLARE_AI_*`, `AI_TIMEOUT_MS`, `AI_ATTEMPT_TIMEOUT_MS`, `AI_MAX_OUTPUT_TOKENS`, `AI_TEMPERATURE`) và thu hồi API key provider.
 
 ## Đổi video trong phòng — 2026-11-05
 
