@@ -4,7 +4,7 @@
 
 ## Cập nhật gần nhất
 
-### Nhúng widget AI_Factory cho tra cứu nội dung công khai — 2026-12-30 (local, chưa deploy)
+### Nhúng widget AI_Factory cho tra cứu nội dung công khai — 2026-12-30 (đã deploy production `d9a0524`)
 
 - Theo yêu cầu mới của chủ dự án sau khi gỡ AI nội bộ: thử triển khai AI từ `D:\Personal_Project\AI_Factory` bằng phương án **nhúng widget**, nạp **nội dung công khai của EXE**, chủ dự án đăng nhập trực tiếp vào Portal trên Chrome để cấp quyền.
 - VM `https://aifactory.129-221-220-253.sslip.io` (`APP_PROFILE=micro-mvp`) đã xác minh `/healthz`, `/readyz`, `/widget.iife.js` 200. Không seed tài khoản demo (`superadmin@aifactory.local` → 401), không có endpoint tự đăng ký `super_admin`; chủ dự án tạo `super_admin` bằng `MIGRATION_DATABASE_URL` rồi đăng nhập trong phiên Chrome điều khiển được.
@@ -12,7 +12,9 @@
 - Nạp tri thức `Tổng quan công khai — Nhà Này Hơi Báo!` từ `.workbuddy-ai/ai-factory-kb/exe-public-overview.md` (nguồn `game-facts.ts` + `/api/v1/content/snapshot`): bản cuối `public`, `READY`, 16 chunks (bản 11 chunks cũ đã thu hồi V03). Xác minh `GET /v1/widget/bootstrap?bot_key=...`: 200 cho 2 origin cho phép, 403 `ORIGIN_NOT_ALLOWED` cho origin lạ.
 - Code EXE: thêm thẻ `<script defer src=".../widget.iife.js" ...>` vào `frontend/src/index.html` trước `</body>`; không đổi gateway, backend, DB, RBAC hay `_headers`. Tài liệu mới `docs/AI_FACTORY_WIDGET.md`; cập nhật `CHECKLIST.md`, `README.md`, mục này.
 - Kiểm thử local: `ng build --configuration production` exit 0, 6 route prerender, initial **512,19 kB** (cảnh báo 500 kB có sẵn), `dist/exe-web/browser/index.html` giữ nguyên thẻ script widget; `ng test --watch=false` **60 file / 427 test pass**. E2E trên bản build local (`http://localhost:4200`, Chrome điều khiển): nút "Mở trợ lý hỗ trợ" mở đúng lời chào đã cấu hình, 0 lỗi CSP/CORS; hạ ngưỡng RAG từ `0.35` xuống `0.25` (mức khuyến nghị cho LexicalFallbackReranker) rồi thử chat: trả đúng trích đoạn có `[1]` cho "Quỹ Chung góp kín", "có mấy người chơi", "một ván chơi bao lâu" và từ chối câu "giá bán…" chưa công bố.
-- Hạn chế: VM `micro-mvp` chạy RAG trích đoạn từ điển (`llm: null`, `vector_index_status = skipped`), chưa cấu hình model route thật nên không sinh câu trả lời tự do; production EXE hiện chỉ có "Bản phát hành mẫu 1.0" (`12b1f913-…`, dữ liệu minh hoạ `NEEDS_REVIEW`), cần nạp lại tri thức khi publish bản nội dung chính thức. Chưa commit/deploy đợt này; kết quả production sẽ ghi bổ sung sau xác minh.
+- Phát hành: commit `d9a0524` push thẳng `origin/main`. [CI 52780520761](https://github.com/thanhdo257205/EXE_WebApplication/actions/runs/52780520761) success 4/4; [CD 52780729479](https://github.com/thanhdo257205/EXE_WebApplication/actions/runs/52780729479) success 2/2 (Worker → Render đúng commit → Pages → smoke).
+- Xác minh production: `GET /api/v1/info` trả `commit: d9a0524e…`, `stage: production`, `storage: turso`; `https://exe-webapp.pages.dev/` chứa đúng thẻ `<script defer ... widget.iife.js>` với `pk_live_7ff74d…`; header vẫn `frame-ancestors 'none'` / `X-Frame-Options: DENY`. Chrome thật trên production: nút Chat màu `#dafa76` mở đúng lời chào đã cấu hình, gửi "Quỹ Chung góp kín hoạt động thế nào?" nhận trích đoạn đúng kèm `[1] Tổng quan công khai — Nhà Này Hơi Báo! (… > Quỹ Chung góp kín, tr.1)`; console chỉ có `401 /api/v1/auth/me` (chưa đăng nhập) và cảnh báo WebGPU, **0 lỗi CSP/CORS/widget**.
+- Hạn chế: VM `micro-mvp` chạy RAG trích đoạn từ điển (`llm: null`, `vector_index_status = skipped`), chưa cấu hình model route thật nên không sinh câu trả lời tự do; production EXE hiện chỉ có "Bản phát hành mẫu 1.0" (`12b1f913-…`, dữ liệu minh hoạ `NEEDS_REVIEW`), cần nạp lại tri thức khi publish bản nội dung chính thức. Cập nhật bổ sung này là docs-only `[skip ci]`, không đổi runtime.
 
 ### Gỡ toàn bộ tính năng trợ lý AI — 2026-12-30 (đã deploy production `7a5f881`)
 

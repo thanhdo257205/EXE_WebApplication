@@ -2,14 +2,14 @@
 
 Cập nhật: 2026-12-30 (Asia/Saigon).
 
-## Tích hợp widget AI_Factory — 2026-12-30 (local, chưa deploy)
+## Tích hợp widget AI_Factory — 2026-12-30 (đã deploy `d9a0524`)
 
 - [x] AI-FACTORY-01 — Xác minh VM AI_Factory đang live (`/healthz`, `/readyz`, `/widget.iife.js` 200) và xác định rào chắn quyền: `micro-mvp` không seed tài khoản demo, không có endpoint bootstrap `super_admin`; chủ dự án tạo `super_admin` bằng `MIGRATION_DATABASE_URL` và đăng nhập trong Chrome.
 - [x] AI-FACTORY-02 — Tạo tenant `EXE WebApplication`, `tenant_admin` `admin@exe-webapp.vn`, bot `Trợ lý Nhà Này Hơi Báo!` (`bot_id 2e808c1f-…`, public key `pk_live_7ff74d226745469db7966c8a315da42f`) với `allowed_origins` đúng `https://exe-webapp.pages.dev` và `http://localhost:4200`; xác minh bootstrap 200/403 theo origin.
 - [x] AI-FACTORY-03 — Nạp tri thức công khai `exe-public-overview.md` (`public`, `READY`, 16 chunks; bản 11 chunks cũ thu hồi V03) và cấu hình lời chào/gợi ý/fallback/system prompt/màu `#dafa76`/ngưỡng `0.25` bám sát dữ kiện đã chốt, không bịa luật.
 - [x] AI-FACTORY-04 — Nhúng `<script defer ... widget.iife.js>` vào `frontend/src/index.html`; không đổi gateway/backend/DB/RBAC/`_headers` (CSP hiện tại không chặn). Tài liệu `docs/AI_FACTORY_WIDGET.md`, `PROGRESS.md`, `README.md`, `CHECKLIST.md`.
 - [x] AI-FACTORY-04b — Local: build production exit 0 (initial 512,19 kB, script có trong `dist`), `ng test` 60 file / 427 pass, E2E Chrome trên build local mở widget và trả lời đúng 3 câu có nguồn / từ chối câu chưa công bố, không lỗi CSP/CORS.
-- [ ] AI-FACTORY-05 — Commit/push, CI/CD deploy và xác minh trên `https://exe-webapp.pages.dev` (script tải, bootstrap 200, giao diện không lỗi CSP/CORS, E2E hỏi đáp cơ bản bằng trình duyệt).
+- [x] AI-FACTORY-05 — Commit `d9a0524`, CI `52780520761` 4/4, CD `52780729479` 2/2. Production `/api/v1/info` đúng commit; `index.html` có script widget; CSP `frame-ancestors 'none'` giữ nguyên; Chrome production mở widget, trả lời có trích nguồn `[1]`, 0 lỗi CSP/CORS/widget (chỉ `401 /api/v1/auth/me` khi chưa đăng nhập và cảnh báo WebGPU).
 - [ ] AI-FACTORY-07 — Nếu muốn trả lời sinh ngôn ngữ tự do thay vì trích đoạn từ điển: cấu hình provider/route model thật trong AI_Factory (hiện `llm: null`, `vector_index_status: skipped` trên VM `micro-mvp`).
 - [ ] AI-FACTORY-06 — Sau khi chủ dự án publish bản nội dung chính thức (luật/148 thẻ/8 cư dân), cập nhật tài liệu trong Kho tri thức AI_Factory và đổi mật khẩu tạm của `admin@exe-webapp.vn`.
 

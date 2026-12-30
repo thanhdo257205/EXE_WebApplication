@@ -1,6 +1,6 @@
 # Widget trợ lý công khai qua AI_Factory
 
-> Trạng thái: cấu hình trên VM AI_Factory hoàn tất, nhúng vào `frontend/src/index.html` (2026-12-30). Phần xác minh production ghi bổ sung trong `PROGRESS.md` sau khi deploy.
+> Trạng thái: cấu hình trên VM AI_Factory hoàn tất, nhúng vào `frontend/src/index.html`, đã deploy production tại commit `d9a0524` (CI `52780520761`, CD `52780729479`) và xác minh bằng Chrome thật trên `https://exe-webapp.pages.dev` (2026-12-30).
 
 ## Kiến trúc và ranh giới
 
